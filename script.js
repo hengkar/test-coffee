@@ -37,9 +37,39 @@ class CoffeeTracker {
             e.preventDefault();
             this.addCoffee();
         });
+
+        document.getElementById('historyDate').addEventListener('change', (e) => {
+            if (e.target.value) {
+                this.selectedDate = e.target.value;
+                this.updateCoffeeList();
+            }
+        });
+
+        document.getElementById('todayHistoryBtn').addEventListener('click', () => {
+            this.selectedDate = this.getLocalDate();
+            document.getElementById('historyDate').value = this.selectedDate;
+            this.updateCoffeeList();
+        });
+
+        document.getElementById('goalForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const goal = Number(document.getElementById('dailyGoal').value);
+            if (!Number.isInteger(goal) || goal < 1 || goal > 100) {
+                alert('Please enter a whole-number goal from 1 to 100.');
+                return;
+            }
+            this.dailyGoal = goal;
+            localStorage.setItem('coffeeDailyGoal', goal);
+            this.updateTodayCount();
+            this.showNotification('Daily goal saved!');
+        });
+
+        document.getElementById('exportBtn').addEventListener('click', () => this.exportData());
+        document.getElementById('importFile').addEventListener('change', (e) => this.importData(e));
     }
 
     showAddForm() {
+        this.clearForm();
         document.getElementById('addCoffeeForm').style.display = 'block';
         document.getElementById('addCoffeeForm').scrollIntoView({ behavior: 'smooth' });
         this.setCurrentTime();
@@ -48,6 +78,13 @@ class CoffeeTracker {
     hideAddForm() {
         document.getElementById('addCoffeeForm').style.display = 'none';
         this.clearForm();
+    }
+
+    getLocalDate(date = new Date()) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     }
 
     setCurrentTime() {
@@ -67,27 +104,47 @@ class CoffeeTracker {
             return;
         }
 
-        const coffee = {
-            id: Date.now(),
-            type,
-            size,
-            time,
-            notes,
-            date: new Date().toDateString()
-        };
-
-        this.coffeeData.push(coffee);
+        const editing = this.editingId !== null;
+        if (editing) {
+            const coffee = this.coffeeData.find(entry => entry.id === this.editingId);
+            if (!coffee) {
+                this.hideAddForm();
+                return;
+            }
+            Object.assign(coffee, { type, size, time, notes });
+        } else {
+            let id = Date.now();
+            while (this.coffeeData.some(entry => entry.id === id)) id++;
+            this.coffeeData.push({ id, type, size, time, notes, date: new Date().toDateString() });
+        }
         this.saveData();
         this.updateDisplay();
         this.hideAddForm();
         
         // Show success message
-        this.showNotification('Coffee added successfully! ☕');
+        this.showNotification(editing ? 'Coffee updated successfully! ☕' : 'Coffee added successfully! ☕');
+    }
+
+    editCoffee(id) {
+        const coffee = this.coffeeData.find(entry => entry.id === id);
+        if (!coffee) return;
+        this.showAddForm();
+        this.editingId = id;
+        document.getElementById('coffeeFormHeading').textContent = 'Edit Coffee';
+        document.getElementById('saveCoffeeBtn').textContent = 'Save Changes';
+        const editingDate = document.getElementById('editingDate');
+        editingDate.textContent = `Editing entry from ${coffee.date}`;
+        editingDate.hidden = false;
+        document.getElementById('coffeeType').value = coffee.type;
+        document.getElementById('coffeeSize').value = coffee.size;
+        document.getElementById('coffeeTime').value = coffee.time;
+        document.getElementById('coffeeNotes').value = coffee.notes || '';
     }
 
     deleteCoffee(id) {
         if (confirm('Are you sure you want to delete this coffee entry?')) {
             this.coffeeData = this.coffeeData.filter(coffee => coffee.id !== id);
+            if (this.editingId === id) this.hideAddForm();
             this.saveData();
             this.updateDisplay();
             this.showNotification('Coffee entry deleted');
@@ -98,6 +155,9 @@ class CoffeeTracker {
         if (confirm('Are you sure you want to reset today\'s coffee count?')) {
             const today = new Date().toDateString();
             this.coffeeData = this.coffeeData.filter(coffee => coffee.date !== today);
+            if (this.editingId !== null && !this.coffeeData.some(coffee => coffee.id === this.editingId)) {
+                this.hideAddForm();
+            }
             this.saveData();
             this.updateDisplay();
             this.showNotification('Today\'s coffee count has been reset');
@@ -118,39 +178,65 @@ class CoffeeTracker {
     updateTodayCount() {
         const todaysCoffee = this.getTodaysCoffee();
         document.getElementById('todayCount').textContent = todaysCoffee.length;
+        const progress = document.getElementById('goalProgress');
+        progress.max = this.dailyGoal;
+        progress.value = todaysCoffee.length;
+        document.getElementById('goalStatus').textContent =
+            `${todaysCoffee.length} of ${this.dailyGoal} cups today` +
+            (todaysCoffee.length >= this.dailyGoal ? ' — goal reached!' : '');
     }
 
     updateCoffeeList() {
         const coffeeList = document.getElementById('coffeeList');
-        const todaysCoffee = this.getTodaysCoffee();
+        const today = this.getLocalDate();
+        const isToday = this.selectedDate === today;
+        const selectedCoffee = this.coffeeData.filter(coffee => {
+            const date = new Date(coffee.date);
+            return !Number.isNaN(date.getTime()) && this.getLocalDate(date) === this.selectedDate;
+        });
+        document.getElementById('historyHeading').textContent =
+            isToday ? "Today's Coffee History" : `Coffee History — ${this.selectedDate}`;
+        coffeeList.replaceChildren();
 
-        if (todaysCoffee.length === 0) {
-            coffeeList.innerHTML = '<p class="empty-message">No coffee recorded today. Add your first cup!</p>';
+        if (selectedCoffee.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'empty-message';
+            empty.textContent = isToday ? 'No coffee recorded today. Add your first cup!' : 'No coffee recorded on this date.';
+            coffeeList.appendChild(empty);
             return;
         }
 
         // Sort by time (latest first)
-        todaysCoffee.sort((a, b) => {
+        selectedCoffee.sort((a, b) => {
             const timeA = new Date(`2000/01/01 ${a.time}`);
             const timeB = new Date(`2000/01/01 ${b.time}`);
             return timeB - timeA;
         });
 
-        coffeeList.innerHTML = todaysCoffee.map(coffee => `
-            <div class="coffee-item">
+        selectedCoffee.forEach(coffee => {
+            const item = document.createElement('div');
+            item.className = 'coffee-item';
+            item.innerHTML = `
                 <div class="coffee-meta">
                     <div class="coffee-details">
-                        <div class="coffee-type">${coffee.type}</div>
-                        <div class="coffee-size">${coffee.size}</div>
-                        ${coffee.notes ? `<div class="coffee-notes">"${coffee.notes}"</div>` : ''}
+                        <div class="coffee-type"></div>
+                        <div class="coffee-size"></div>
+                        <div class="coffee-notes"></div>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div class="coffee-time">${this.formatTime(coffee.time)}</div>
-                        <button class="delete-btn" onclick="tracker.deleteCoffee(${coffee.id})" title="Delete this entry">×</button>
+                    <div class="coffee-actions">
+                        <div class="coffee-time"></div>
+                        <button type="button" class="edit-btn" title="Edit this entry">Edit</button>
+                        <button type="button" class="delete-btn" title="Delete this entry" aria-label="Delete this entry">×</button>
                     </div>
-                </div>
-            </div>
-        `).join('');
+                </div>`;
+            item.querySelector('.coffee-type').textContent = coffee.type;
+            item.querySelector('.coffee-size').textContent = coffee.size;
+            item.querySelector('.coffee-notes').textContent = coffee.notes ? `"${coffee.notes}"` : '';
+            item.querySelector('.coffee-time').textContent = this.formatTime(coffee.time);
+            item.querySelector('.edit-btn').addEventListener('click', () => this.editCoffee(coffee.id));
+            item.querySelector('.delete-btn').addEventListener('click', () => this.deleteCoffee(coffee.id));
+            coffeeList.appendChild(item);
+        });
     }
 
     updateStatistics() {
@@ -189,6 +275,10 @@ class CoffeeTracker {
 
     clearForm() {
         document.getElementById('coffeeForm').reset();
+        this.editingId = null;
+        document.getElementById('coffeeFormHeading').textContent = 'Add a Coffee';
+        document.getElementById('saveCoffeeBtn').textContent = 'Add Coffee';
+        document.getElementById('editingDate').hidden = true;
     }
 
     saveData() {
@@ -259,24 +349,41 @@ class CoffeeTracker {
     // Import data function
     importData(event) {
         const file = event.target.files[0];
+        event.target.value = '';
         if (!file) return;
 
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
                 const importedData = JSON.parse(e.target.result);
-                if (Array.isArray(importedData)) {
-                    this.coffeeData = importedData;
-                    this.saveData();
-                    this.updateDisplay();
-                    this.showNotification('Data imported successfully!');
-                } else {
+                const types = [...document.getElementById('coffeeType').options].map(option => option.value).filter(Boolean);
+                const sizes = [...document.getElementById('coffeeSize').options].map(option => option.value).filter(Boolean);
+                const ids = new Set();
+                if (!Array.isArray(importedData) || !importedData.every(coffee => {
+                    if (!coffee || typeof coffee !== 'object' || Array.isArray(coffee) ||
+                        !Number.isSafeInteger(coffee.id) || coffee.id < 0 || ids.has(coffee.id) ||
+                        !types.includes(coffee.type) || !sizes.includes(coffee.size) ||
+                        typeof coffee.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(coffee.time) ||
+                        (coffee.notes !== undefined && typeof coffee.notes !== 'string') ||
+                        typeof coffee.date !== 'string') return false;
+                    const date = new Date(coffee.date);
+                    if (Number.isNaN(date.getTime()) || date.toDateString() !== coffee.date) return false;
+                    ids.add(coffee.id);
+                    return true;
+                })) {
                     throw new Error('Invalid data format');
                 }
+                if (this.coffeeData.length && !confirm('Replace all existing coffee history with this backup?')) return;
+                localStorage.setItem('coffeeData', JSON.stringify(importedData));
+                this.coffeeData = importedData;
+                this.hideAddForm();
+                this.updateDisplay();
+                this.showNotification('Data imported successfully!');
             } catch (error) {
                 alert('Error importing data. Please make sure the file is valid.');
             }
         };
+        reader.onerror = () => alert('Error importing data. Please make sure the file is valid.');
         reader.readAsText(file);
     }
 }
