@@ -16,6 +16,14 @@ class CoffeeTracker {
         this.setCurrentTime();
     }
 
+    getLocalDate() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
     setupEventListeners() {
         // Add coffee button
         document.getElementById('addCoffeeBtn').addEventListener('click', () => {
@@ -86,12 +94,18 @@ class CoffeeTracker {
     }
 
     deleteCoffee(id) {
-        if (confirm('Are you sure you want to delete this coffee entry?')) {
-            this.coffeeData = this.coffeeData.filter(coffee => coffee.id !== id);
+        const index = this.coffeeData.findIndex(coffee => coffee.id === id);
+        if (index === -1) return;
+
+        const [coffee] = this.coffeeData.splice(index, 1);
+        this.saveData();
+        this.updateDisplay();
+        this.showNotification('Entry deleted', () => {
+            this.coffeeData.splice(Math.min(index, this.coffeeData.length), 0, coffee);
             this.saveData();
             this.updateDisplay();
-            this.showNotification('Coffee entry deleted');
-        }
+            this.showNotification('Entry restored');
+        });
     }
 
     resetToday() {
@@ -195,19 +209,15 @@ class CoffeeTracker {
         localStorage.setItem('coffeeData', JSON.stringify(this.coffeeData));
     }
 
-    showNotification(message) {
+    showNotification(message, undo) {
         // Create a simple notification
         const notification = document.createElement('div');
         notification.style.cssText = `
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: #4CAF50;
+            background: #237039;
             color: white;
             padding: 15px 20px;
             border-radius: 10px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-            z-index: 1000;
             font-family: 'Poppins', sans-serif;
             font-weight: 500;
             animation: slideInRight 0.3s ease;
@@ -230,18 +240,38 @@ class CoffeeTracker {
             document.head.appendChild(style);
         }
 
-        notification.textContent = message;
-        document.body.appendChild(notification);
+        const text = document.createElement('span');
+        text.textContent = message;
+        notification.appendChild(text);
 
-        // Remove notification after 3 seconds
-        setTimeout(() => {
+        if (undo) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'undo-btn';
+            button.textContent = 'Undo';
+            button.addEventListener('click', () => {
+                clearTimeout(timeout);
+                notification.remove();
+                undo();
+                document.getElementById('addCoffeeBtn').focus();
+            });
+            notification.appendChild(button);
+        }
+
+        document.getElementById('notifications').appendChild(notification);
+        if (undo) notification.querySelector('button').focus();
+
+        const timeout = setTimeout(() => {
+            if (notification.contains(document.activeElement)) {
+                document.getElementById('addCoffeeBtn').focus();
+            }
             notification.style.animation = 'slideOutRight 0.3s ease';
             setTimeout(() => {
                 if (notification.parentNode) {
                     notification.parentNode.removeChild(notification);
                 }
             }, 300);
-        }, 3000);
+        }, undo ? 15000 : 3000);
     }
 
     // Export data function

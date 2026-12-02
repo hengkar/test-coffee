@@ -304,6 +304,39 @@ main {
     transform: scale(1.1);
 }
 
+.notifications {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    left: 20px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.notifications > div {
+    pointer-events: auto;
+}
+
+.undo-btn {
+    margin-left: 16px;
+    padding: 6px 12px;
+    border: 1px solid white;
+    border-radius: 5px;
+    background: white;
+    color: #174e27;
+    font: inherit;
+    cursor: pointer;
+}
+
+.undo-btn:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
+
 /* Statistics */
 .stats-grid {
     display: grid;
