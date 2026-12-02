@@ -109,6 +109,12 @@ class CoffeeTracker {
         return this.coffeeData.filter(coffee => coffee.date === today);
     }
 
+    getLocalDate(date = new Date()) {
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${date.getFullYear()}-${month}-${day}`;
+    }
+
     updateDisplay() {
         this.updateTodayCount();
         this.updateCoffeeList();
@@ -156,6 +162,7 @@ class CoffeeTracker {
     updateStatistics() {
         const totalCups = this.coffeeData.length;
         document.getElementById('totalCups').textContent = totalCups;
+        this.updateRecentCoffeeChart();
 
         // Calculate average per day
         if (totalCups === 0) {
@@ -178,6 +185,28 @@ class CoffeeTracker {
             typeCount[a] > typeCount[b] ? a : b
         );
         document.getElementById('favoriteType').textContent = favoriteType;
+    }
+
+    updateRecentCoffeeChart() {
+        const today = new Date();
+        today.setHours(12, 0, 0, 0);
+        const days = [];
+
+        for (let offset = 6; offset >= 0; offset--) {
+            const date = new Date(today);
+            date.setDate(today.getDate() - offset);
+            const count = this.coffeeData.filter(coffee => coffee.date === date.toDateString()).length;
+            days.push({ date, count, isToday: offset === 0 });
+        }
+
+        const maxCount = Math.max(...days.map(day => day.count), 1);
+        document.getElementById('recentCoffeeChart').innerHTML = days.map(({ date, count, isToday }) => `
+            <li class="chart-day${isToday ? ' chart-today' : ''}">
+                <span class="chart-date"><time datetime="${this.getLocalDate(date)}">${date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</time>${isToday ? ' (Today)' : ''}</span>
+                <span class="chart-track" aria-hidden="true"><span class="chart-bar" style="width: ${count / maxCount * 100}%"></span></span>
+                <span class="chart-count">${count} ${count === 1 ? 'cup' : 'cups'}</span>
+            </li>
+        `).join('');
     }
 
     formatTime(time24) {

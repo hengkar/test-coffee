@@ -333,6 +333,47 @@ main {
     font-weight: 300;
 }
 
+.chart-heading {
+    color: #8b5a3c;
+    margin: 25px 0 15px;
+}
+
+.coffee-chart {
+    list-style: none;
+    display: grid;
+    gap: 10px;
+}
+
+.chart-day {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr) 55px;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+}
+
+.chart-today .chart-date {
+    font-weight: 600;
+}
+
+.chart-track {
+    background: #eee;
+    border-radius: 6px;
+    height: 12px;
+}
+
+.chart-bar {
+    display: block;
+    background: #8b5a3c;
+    border-radius: inherit;
+    height: 100%;
+}
+
+.chart-count {
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
 /* Footer */
 footer {
     text-align: center;
