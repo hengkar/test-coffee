@@ -197,6 +197,8 @@ main {
 }
 
 /* Coffee History */
+.daily-goal,
+.backup,
 .coffee-history,
 .statistics {
     background: white;
@@ -205,12 +207,49 @@ main {
     box-shadow: 0 10px 30px rgba(0,0,0,0.1);
 }
 
+.daily-goal h3,
+.backup h3,
 .coffee-history h3,
 .statistics h3 {
     color: #8b5a3c;
     margin-bottom: 20px;
     font-size: 1.5rem;
     text-align: center;
+}
+
+.goal-controls,
+.history-controls,
+.backup-controls,
+.coffee-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.goal-controls .form-group,
+.history-controls .form-group {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.history-controls {
+    margin-bottom: 20px;
+}
+
+.daily-goal progress {
+    width: 100%;
+    margin-top: 20px;
+}
+
+.edit-btn {
+    border: 0;
+    border-radius: 15px;
+    padding: 6px 12px;
+    background: #0984e3;
+    color: white;
+    cursor: pointer;
+    font: inherit;
 }
 
 .coffee-list {
