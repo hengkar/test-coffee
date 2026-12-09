@@ -123,6 +123,13 @@ main {
     box-shadow: 0 8px 25px rgba(116, 185, 255, 0.3);
 }
 
+.reset-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
 .submit-btn {
     background: linear-gradient(135deg, #00b894, #00cec9);
     color: white;
