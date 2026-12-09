@@ -22,6 +22,10 @@ class CoffeeTracker {
             this.showAddForm();
         });
 
+        document.getElementById('quickAddBtn').addEventListener('click', () => {
+            this.quickAddCoffee();
+        });
+
         // Reset button
         document.getElementById('resetBtn').addEventListener('click', () => {
             this.resetToday();
@@ -54,6 +58,35 @@ class CoffeeTracker {
         const now = new Date();
         const timeString = now.toTimeString().slice(0, 5);
         document.getElementById('coffeeTime').value = timeString;
+    }
+
+    getLocalDate() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
+    quickAddCoffee() {
+        const lastCoffee = this.coffeeData[this.coffeeData.length - 1];
+        if (!lastCoffee) return;
+
+        const now = new Date();
+        let id = now.getTime();
+        while (this.coffeeData.some(coffee => coffee.id === id)) id++;
+
+        this.coffeeData.push({
+            id,
+            type: lastCoffee.type,
+            size: lastCoffee.size,
+            time: now.toTimeString().slice(0, 5),
+            notes: '',
+            date: now.toDateString()
+        });
+        this.saveData();
+        this.updateDisplay();
+        this.showNotification('Coffee added successfully! ☕');
     }
 
     addCoffee() {
@@ -113,6 +146,10 @@ class CoffeeTracker {
         this.updateTodayCount();
         this.updateCoffeeList();
         this.updateStatistics();
+        const lastCoffee = this.coffeeData[this.coffeeData.length - 1];
+        const quickAddBtn = document.getElementById('quickAddBtn');
+        quickAddBtn.hidden = !lastCoffee;
+        quickAddBtn.textContent = lastCoffee ? `+ Repeat ${lastCoffee.size} ${lastCoffee.type}` : '';
     }
 
     updateTodayCount() {
