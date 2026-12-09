@@ -27,6 +27,10 @@ class CoffeeTracker {
             this.resetToday();
         });
 
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+            this.exportCsv();
+        });
+
         // Cancel button
         document.getElementById('cancelBtn').addEventListener('click', () => {
             this.hideAddForm();
@@ -109,10 +113,19 @@ class CoffeeTracker {
         return this.coffeeData.filter(coffee => coffee.date === today);
     }
 
+    getLocalDate() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+
     updateDisplay() {
         this.updateTodayCount();
         this.updateCoffeeList();
         this.updateStatistics();
+        document.getElementById('exportCsvBtn').disabled = this.coffeeData.length === 0;
     }
 
     updateTodayCount() {
@@ -252,6 +265,30 @@ class CoffeeTracker {
         const link = document.createElement('a');
         link.href = url;
         link.download = 'coffee-data.json';
+        link.click();
+        URL.revokeObjectURL(url);
+    }
+
+    exportCsv() {
+        if (this.coffeeData.length === 0) return;
+
+        const escapeCell = (value) => {
+            let text = String(value ?? '');
+            if (/^[\t\r\n]/.test(text) || /^\s*[=+\-@]/.test(text)) {
+                text = `'${text}`;
+            }
+            return `"${text.replace(/"/g, '""')}"`;
+        };
+        const columns = ['date', 'time', 'type', 'size', 'notes'];
+        const rows = [
+            columns.join(','),
+            ...this.coffeeData.map(coffee => columns.map(column => escapeCell(coffee[column])).join(','))
+        ];
+        const dataBlob = new Blob([rows.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+        const url = URL.createObjectURL(dataBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'coffee-history.csv';
         link.click();
         URL.revokeObjectURL(url);
     }
