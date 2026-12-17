@@ -198,7 +198,8 @@ main {
 
 /* Coffee History */
 .coffee-history,
-.statistics {
+.statistics,
+.data-backup {
     background: white;
     padding: 30px;
     border-radius: 20px;
@@ -206,11 +207,30 @@ main {
 }
 
 .coffee-history h3,
-.statistics h3 {
+.statistics h3,
+.data-backup h3 {
     color: #8b5a3c;
     margin-bottom: 20px;
     font-size: 1.5rem;
     text-align: center;
+}
+
+.data-backup > p {
+    text-align: center;
+    color: #666;
+    margin-bottom: 20px;
+}
+
+.backup-controls {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.backup-controls .form-group {
+    margin-bottom: 0;
 }
 
 .coffee-list {
@@ -386,7 +406,8 @@ footer {
     .coffee-counter,
     .add-coffee-form,
     .coffee-history,
-    .statistics {
+    .statistics,
+    .data-backup {
         padding: 20px;
     }
     
