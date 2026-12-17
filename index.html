@@ -126,6 +126,18 @@
                     </div>
                 </div>
             </section>
+
+            <section class="data-backup" aria-labelledby="backupHeading">
+                <h3 id="backupHeading">Backup &amp; Restore</h3>
+                <p id="backupDescription">Download your coffee history as a JSON file or restore it from a backup.</p>
+                <div class="backup-controls">
+                    <button type="button" id="exportDataBtn" class="reset-btn">Download Backup</button>
+                    <div class="form-group">
+                        <label for="importDataFile">Restore from JSON backup:</label>
+                        <input type="file" id="importDataFile" accept=".json,application/json" aria-describedby="backupDescription">
+                    </div>
+                </div>
+            </section>
         </main>
 
         <footer>

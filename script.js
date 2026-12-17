@@ -16,6 +16,11 @@ class CoffeeTracker {
         this.setCurrentTime();
     }
 
+    getLocalDate() {
+        const now = new Date();
+        return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
     setupEventListeners() {
         // Add coffee button
         document.getElementById('addCoffeeBtn').addEventListener('click', () => {
@@ -36,6 +41,14 @@ class CoffeeTracker {
         document.getElementById('coffeeForm').addEventListener('submit', (e) => {
             e.preventDefault();
             this.addCoffee();
+        });
+
+        document.getElementById('exportDataBtn').addEventListener('click', () => {
+            this.exportData();
+        });
+
+        document.getElementById('importDataFile').addEventListener('change', (event) => {
+            this.importData(event);
         });
     }
 
@@ -195,14 +208,14 @@ class CoffeeTracker {
         localStorage.setItem('coffeeData', JSON.stringify(this.coffeeData));
     }
 
-    showNotification(message) {
+    showNotification(message, type = 'success') {
         // Create a simple notification
         const notification = document.createElement('div');
         notification.style.cssText = `
             position: fixed;
             top: 20px;
             right: 20px;
-            background: #4CAF50;
+            background: ${type === 'error' ? '#c0392b' : '#4CAF50'};
             color: white;
             padding: 15px 20px;
             border-radius: 10px;
@@ -212,6 +225,8 @@ class CoffeeTracker {
             font-weight: 500;
             animation: slideInRight 0.3s ease;
         `;
+        notification.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        notification.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
         
         // Add CSS animation
         if (!document.querySelector('#notification-styles')) {
@@ -253,31 +268,72 @@ class CoffeeTracker {
         link.href = url;
         link.download = 'coffee-data.json';
         link.click();
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+        this.showNotification('Coffee history exported successfully!');
     }
 
     // Import data function
     importData(event) {
         const file = event.target.files[0];
         if (!file) return;
+        event.target.value = '';
 
         const reader = new FileReader();
         reader.onload = (e) => {
             try {
                 const importedData = JSON.parse(e.target.result);
-                if (Array.isArray(importedData)) {
-                    this.coffeeData = importedData;
-                    this.saveData();
-                    this.updateDisplay();
-                    this.showNotification('Data imported successfully!');
-                } else {
-                    throw new Error('Invalid data format');
+                this.validateImportedData(importedData);
+                if (this.coffeeData.length > 0 && !confirm('This will replace your existing coffee history. Continue?')) {
+                    return;
                 }
+
+                this.coffeeData = importedData;
+                this.saveData();
+                this.updateDisplay();
+                this.showNotification('Coffee history imported successfully!');
             } catch (error) {
-                alert('Error importing data. Please make sure the file is valid.');
+                this.showNotification(`Import failed: ${error.message}`, 'error');
             }
         };
+        reader.onerror = () => {
+            this.showNotification('Import failed: the selected file could not be read.', 'error');
+        };
         reader.readAsText(file);
+    }
+
+    validateImportedData(data) {
+        const coffeeTypes = ['Espresso', 'Americano', 'Latte', 'Cappuccino', 'Macchiato', 'Mocha', 'French Press', 'Cold Brew', 'Drip Coffee', 'Other'];
+        const coffeeSizes = ['Small', 'Medium', 'Large', 'Extra Large'];
+        const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+
+        if (!Array.isArray(data)) {
+            throw new Error('the backup must contain a JSON array.');
+        }
+
+        data.forEach((coffee, index) => {
+            const entry = index + 1;
+            if (!coffee || typeof coffee !== 'object' || Array.isArray(coffee)) {
+                throw new Error(`entry ${entry} must be a coffee object.`);
+            }
+            if (!Number.isInteger(coffee.id) || coffee.id < 0) {
+                throw new Error(`entry ${entry} has an invalid ID.`);
+            }
+            if (!coffeeTypes.includes(coffee.type)) {
+                throw new Error(`entry ${entry} has an invalid coffee type.`);
+            }
+            if (!coffeeSizes.includes(coffee.size)) {
+                throw new Error(`entry ${entry} has an invalid size.`);
+            }
+            if (typeof coffee.time !== 'string' || !timePattern.test(coffee.time)) {
+                throw new Error(`entry ${entry} has an invalid time.`);
+            }
+            if (typeof coffee.notes !== 'string') {
+                throw new Error(`entry ${entry} has invalid notes.`);
+            }
+            if (typeof coffee.date !== 'string' || !coffee.date || new Date(coffee.date).toDateString() !== coffee.date) {
+                throw new Error(`entry ${entry} has an invalid date.`);
+            }
+        });
     }
 }
 
