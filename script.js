@@ -37,6 +37,38 @@ class CoffeeTracker {
             e.preventDefault();
             this.addCoffee();
         });
+
+        document.getElementById('historyDate').addEventListener('change', (e) => {
+            if (!e.target.value || Number.isNaN(new Date(`${e.target.value}T00:00:00`).getTime())) {
+                e.target.value = this.selectedDate;
+                return;
+            }
+            this.selectedDate = e.target.value;
+            this.updateCoffeeList();
+        });
+
+        document.getElementById('todayHistoryBtn').addEventListener('click', () => {
+            this.selectedDate = this.getLocalDate();
+            document.getElementById('historyDate').value = this.selectedDate;
+            this.updateDisplay();
+        });
+
+        document.getElementById('goalForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const goal = Number(document.getElementById('dailyGoal').value);
+            if (!Number.isInteger(goal) || goal < 1 || goal > 100) return;
+            this.dailyGoal = goal;
+            localStorage.setItem('coffeeDailyGoal', goal);
+            this.updateTodayCount();
+        });
+    }
+
+    getLocalDate() {
+        const now = new Date();
+        const year = String(now.getFullYear()).padStart(4, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     }
 
     showAddForm() {
@@ -73,7 +105,7 @@ class CoffeeTracker {
             size,
             time,
             notes,
-            date: new Date().toDateString()
+            date: new Date(`${this.selectedDate}T00:00:00`).toDateString()
         };
 
         this.coffeeData.push(coffee);
@@ -118,25 +150,37 @@ class CoffeeTracker {
     updateTodayCount() {
         const todaysCoffee = this.getTodaysCoffee();
         document.getElementById('todayCount').textContent = todaysCoffee.length;
+        const progress = document.getElementById('goalProgress');
+        progress.max = this.dailyGoal;
+        progress.value = todaysCoffee.length;
+        document.getElementById('goalStatus').textContent = `${todaysCoffee.length} of ${this.dailyGoal} cups today`;
     }
 
     updateCoffeeList() {
         const coffeeList = document.getElementById('coffeeList');
-        const todaysCoffee = this.getTodaysCoffee();
+        const date = new Date(`${this.selectedDate}T00:00:00`);
+        const isToday = this.selectedDate === this.getLocalDate();
+        const dateLabel = date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+        const selectedCoffee = this.coffeeData.filter(coffee => coffee.date === date.toDateString());
+        document.getElementById('historyHeading').textContent = isToday
+            ? "Today's Coffee History"
+            : `Coffee History - ${dateLabel}`;
 
-        if (todaysCoffee.length === 0) {
-            coffeeList.innerHTML = '<p class="empty-message">No coffee recorded today. Add your first cup!</p>';
+        if (selectedCoffee.length === 0) {
+            coffeeList.innerHTML = `<p class="empty-message">${isToday
+                ? 'No coffee recorded today. Add your first cup!'
+                : `No coffee recorded on ${dateLabel}.`}</p>`;
             return;
         }
 
         // Sort by time (latest first)
-        todaysCoffee.sort((a, b) => {
+        selectedCoffee.sort((a, b) => {
             const timeA = new Date(`2000/01/01 ${a.time}`);
             const timeB = new Date(`2000/01/01 ${b.time}`);
             return timeB - timeA;
         });
 
-        coffeeList.innerHTML = todaysCoffee.map(coffee => `
+        coffeeList.innerHTML = selectedCoffee.map(coffee => `
             <div class="coffee-item">
                 <div class="coffee-meta">
                     <div class="coffee-details">
