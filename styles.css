@@ -197,6 +197,7 @@ main {
 }
 
 /* Coffee History */
+.daily-goal,
 .coffee-history,
 .statistics {
     background: white;
@@ -205,12 +206,17 @@ main {
     box-shadow: 0 10px 30px rgba(0,0,0,0.1);
 }
 
+.daily-goal h3,
 .coffee-history h3,
 .statistics h3 {
     color: #8b5a3c;
     margin-bottom: 20px;
     font-size: 1.5rem;
     text-align: center;
+}
+
+.daily-goal progress {
+    width: 100%;
 }
 
 .coffee-list {
@@ -385,6 +391,7 @@ footer {
     
     .coffee-counter,
     .add-coffee-form,
+    .daily-goal,
     .coffee-history,
     .statistics {
         padding: 20px;

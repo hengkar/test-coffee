@@ -37,6 +37,23 @@ class CoffeeTracker {
             e.preventDefault();
             this.addCoffee();
         });
+
+        document.getElementById('goalForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const goal = document.getElementById('dailyGoal').valueAsNumber;
+            if (!Number.isInteger(goal) || goal < 1 || goal > 100) return;
+            this.dailyGoal = goal;
+            localStorage.setItem('coffeeDailyGoal', goal);
+            this.updateGoalProgress();
+        });
+    }
+
+    getLocalDate() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
     }
 
     showAddForm() {
@@ -111,8 +128,25 @@ class CoffeeTracker {
 
     updateDisplay() {
         this.updateTodayCount();
+        this.updateGoalProgress();
         this.updateCoffeeList();
         this.updateStatistics();
+    }
+
+    updateGoalProgress() {
+        const count = this.getTodaysCoffee().length;
+        const progress = document.getElementById('goalProgress');
+        const status = document.getElementById('goalStatus');
+        let message = `${count} of ${this.dailyGoal} cups today.`;
+        if (count === this.dailyGoal) {
+            message += ' Goal reached!';
+        } else if (count > this.dailyGoal) {
+            message += ' Goal exceeded!';
+        }
+        progress.max = this.dailyGoal;
+        progress.value = Math.min(count, this.dailyGoal);
+        progress.setAttribute('aria-valuetext', message);
+        status.textContent = message;
     }
 
     updateTodayCount() {
